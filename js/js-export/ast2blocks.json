@@ -2183,7 +2183,7 @@
             "comment": "Set accidental block",
             "arguments": [
                 {
-                    "type": "text"
+                    "type": "accidentalname"
                 }
             ],
             "ast": {
@@ -2314,7 +2314,7 @@
                     "type": "NumberExpression"
                 },
                 {
-                    "type": "text"
+                    "type": "invertmode"
                 }
             ],
             "ast": {
@@ -3131,7 +3131,7 @@
             "comment": "Set drum block",
             "arguments": [
                 {
-                    "type": "effectsname"
+                    "type": "drumname"
                 }
             ],
             "ast": {
@@ -3256,7 +3256,7 @@
             "comment": "Set drum block",
             "arguments": [
                 {
-                    "type": "effectsname"
+                    "type": "drumname"
                 }
             ],
             "ast": {

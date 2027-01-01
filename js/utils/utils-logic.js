@@ -133,9 +133,11 @@ var unescapeHTML = str => {
         "&lt;": "<",
         "&gt;": ">",
         "&quot;": '"',
-        "&#039;": "'"
+        "&#039;": "'",
+        // Project files downloaded from the Planet write ' as &#39;.
+        "&#39;": "'"
     };
-    return String(str).replace(/&amp;|&lt;|&gt;|&quot;|&#039;/g, match => unescapeMap[match]);
+    return String(str).replace(/&amp;|&lt;|&gt;|&quot;|&#039;|&#39;/g, match => unescapeMap[match]);
 };
 
 /**
@@ -236,6 +238,11 @@ function GCD(a, b) {
  * Calculates the least common denominator (LCD) of two numbers.
  */
 var LCD = (a, b) => {
+    // Only 0 and 0 make GCD 0 and then divide by zero. Other invalid inputs
+    // keep the previous NaN result, in either argument order.
+    if (a === 0 && b === 0) {
+        return 0;
+    }
     return Math.abs((a * b) / GCD(a, b));
 };
 
@@ -415,6 +422,10 @@ var rationalSum = (a, b) => {
     // Rejects non-array, wrong-length, or non-number inputs.
     // A zero numerator ([0, n]) is valid and passes through — only the
     // denominator (index 1) must be non-zero.
+    //
+    // utils-logic.js sits below utils.js in js/loader.js (utils depends on
+    // utils-logic) and is imported directly in standalone Node/Jest callers
+    // where global _ may be undefined, so fall back cleanly when unavailable.
     const translate = text => (typeof _ === "function" ? _(text) : text);
 
     if (
@@ -480,11 +491,26 @@ var nearestBeat = (d, b) => {
     if (typeof b !== "number" || b <= 0 || !Number.isFinite(b) || !Number.isFinite(d)) {
         return [0, typeof b === "number" && Number.isFinite(b) && b > 0 ? b : 0];
     }
-    let sum = 1 / (2 * b);
-    let count = 0;
     const dd = d / 100;
+    const step = 1 / b;
+    // A beat count around 1e12 makes this loop run for minutes. The same
+    // count is how many steps fit after the opening half-beat.
+    if (!(step > 0) || dd / step > 1e6) {
+        // Compare the fractional part with 1/2 instead of subtracting 0.5,
+        // which rounds an odd integer down once it is past 2^52.
+        const product = dd * b;
+        if (!Number.isFinite(product) || product <= 0.5) {
+            return [0, b];
+        }
+        const whole = Math.floor(product);
+        const fraction = product - whole;
+        const count = fraction > 0.5 ? whole + 1 : whole;
+        return [count, b];
+    }
+    let sum = step / 2;
+    let count = 0;
     while (dd > sum) {
-        sum += 1 / b;
+        sum += step;
         count += 1;
     }
     return [count, b];
@@ -713,7 +739,11 @@ var formatSeconds = seconds => {
  * Converts RGB values to a hexadecimal color code.
  */
 var rgbToHex = (r, g, b) => {
-    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    const toByte = val => Math.round(clampNumber(val, 0, 255, 0));
+    const safeR = toByte(r);
+    const safeG = toByte(g);
+    const safeB = toByte(b);
+    return "#" + ((1 << 24) + (safeR << 16) + (safeG << 8) + safeB).toString(16).slice(1);
 };
 
 /**
